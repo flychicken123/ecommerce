@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>淘宝商品智能搜索系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .match-score-bar {
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- 头部 -->
+        <div class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-gray-800 mb-3">淘宝商品智能搜索</h1>
+            <p class="text-gray-600">使用AI分析商品，找到最符合需求且价格最优的商品</p>
+        </div>
+
+        <!-- 搜索表单 -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <form id="searchForm" class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">商品关键词</label>
+                    <input
+                        type="text"
+                        id="keyword"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="例如：机械键盘、蓝牙耳机、电脑包..."
+                        required
+                    >
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">需求描述</label>
+                    <textarea
+                        id="requirement"
+                        rows="4"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="详细描述您的需求，例如：&#10;- 适合编程使用，手感舒适&#10;- 价格在300元以内&#10;- 青轴优先，带背光更好"
+                        required
+                    ></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 font-semibold mb-2">最大搜索数量</label>
+                    <input
+                        type="number"
+                        id="maxResults"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        value="250"
+                        min="10"
+                        max="500"
+                    >
+                    <p class="text-sm text-gray-500 mt-1">将抓取5页商品（每页约50个）</p>
+                </div>
+
+                <button
+                    type="submit"
+                    id="searchBtn"
+                    class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200"
+                >
+                    开始搜索
+                </button>
+            </form>
+        </div>
+
+        <!-- 加载状态 -->
+        <div id="loadingSection" class="hidden bg-white rounded-lg shadow-lg p-8 mb-8">
+            <div class="flex flex-col items-center justify-center">
+                <div class="loading-spinner mb-4"></div>
+                <p class="text-gray-600 text-lg">正在搜索和分析商品...</p>
+                <p class="text-gray-500 text-sm mt-2">正在抓取5页商品，预计需要1-2分钟，请耐心等待</p>
+            </div>
+        </div>
+
+        <!-- 结果区域 -->
+        <div id="resultsSection" class="hidden">
+            <!-- AI分析总结 -->
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-3">AI分析总结</h2>
+                <p id="analysisText" class="text-gray-700 leading-relaxed"></p>
+                <div class="mt-4 pt-4 border-t border-gray-200">
+                    <p class="text-sm text-gray-500">
+                        找到 <span id="totalFound" class="font-semibold text-blue-600"></span> 个商品 |
+                        耗时 <span id="processingTime" class="font-semibold text-blue-600"></span> 秒
+                    </p>
+                </div>
+            </div>
+
+            <!-- 推荐商品列表 -->
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">推荐商品</h2>
+                <div id="recommendationsList" class="space-y-4">
+                    <!-- 商品卡片将在这里动态生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 错误提示 -->
+        <div id="errorSection" class="hidden bg-red-50 border border-red-200 rounded-lg p-6 mb-8">
+            <div class="flex items-start">
+                <svg class="w-6 h-6 text-red-600 mt-0.5 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                </svg>
+                <div>
+                    <h3 class="text-lg font-semibold text-red-800 mb-1">出错了</h3>
+                    <p id="errorMessage" class="text-red-700"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
