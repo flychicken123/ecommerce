@@ -13,10 +13,27 @@ cd /d "%~dp0"
 REM Check Python
 where python >nul 2>&1
 if errorlevel 1 (
-    echo [ERROR] Python not found. Please install Python 3.8+
-    echo Download: https://www.python.org/downloads/
+    echo [INFO] Python not found. Attempting to install via winget...
+    echo.
+    where winget >nul 2>&1
+    if errorlevel 1 (
+        echo [ERROR] winget is not available. Please install Python manually:
+        echo https://www.python.org/downloads/
+        echo Make sure to check "Add Python to PATH" during installation.
+        pause
+        exit /b 1
+    )
+    winget install Python.Python.3.12 --accept-source-agreements --accept-package-agreements
+    if errorlevel 1 (
+        echo [ERROR] Failed to install Python. Please install manually:
+        echo https://www.python.org/downloads/
+        pause
+        exit /b 1
+    )
+    echo.
+    echo [SUCCESS] Python installed. Please restart this script for PATH to take effect.
     pause
-    exit /b 1
+    exit /b 0
 )
 
 echo [1/4] Python detected:
